@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Light Split Puzzle",
+    "slug": "light-split-puzzle",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#060A12",
+    "platforms": ["ios", "android", "web"]
+  }
+}

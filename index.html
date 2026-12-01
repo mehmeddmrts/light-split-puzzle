@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#060A12" />
+  <meta name="description" content="Light Split Puzzle (Prizma) — Minimalist optik ışık kırma, RGB renk karışımı ve portal bulmaca oyunu." />
+  <title>Light Split Puzzle — Prizma</title>
+  <style>
+    :root {
+      --bg: #060A12;
+      --surface: #0D1424;
+      --surface-2: #121C32;
+      --border: #1E2C47;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: #38BDF8;
+      --accent-hover: #7DD3FC;
+      --success: #34D399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 0%, #101A30 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+
+    .logo {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: #0B1020; border: 1px solid #2A3759;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.06em; }
+    .brand-sub { font-size: 11px; color: var(--muted); display: block; }
+
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .mode-switch {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; padding: 2px;
+    }
+
+    .mode-btn {
+      padding: 5px 10px; border-radius: 7px; border: none; background: transparent;
+      color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .mode-btn.active { background: var(--accent); color: #060A12; }
+
+    .icon-btn {
+      padding: 6px 10px; border-radius: 8px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text); font-size: 13px; cursor: pointer;
+    }
+
+    .subbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    .level-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .lvl-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700;
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    }
+
+    .lvl-btn.active { background: var(--accent); color: #060A12; border-color: var(--accent-hover); }
+    .lvl-btn.done:not(.active) { background: rgba(16,185,129,0.16); color: var(--success); border-color: rgba(52,211,153,0.45); }
+
+    .pill {
+      padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace;
+    }
+
+    .pill strong { color: var(--text); }
+
+    .sprint-bar {
+      width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+      text-align: center;
+    }
+    .sprint-bar.hidden, .subbar.hidden { display: none; }
+    .sprint-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; }
+    .sprint-val { font-size: 18px; font-weight: 800; }
+
+    .main {
+      display: grid; grid-template-columns: minmax(0, 420px) minmax(230px, 1fr);
+      gap: 18px; align-items: start;
+    }
+
+    @media (max-width: 680px) { .main { grid-template-columns: 1fr; } }
+
+    .stage-wrap {
+      position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 420px; margin: 0 auto;
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
+      background: #070B14; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+    }
+
+    canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
+
+    .win-overlay {
+      position: absolute; inset: 0; background: rgba(6, 10, 18, 0.86); backdrop-filter: blur(4px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; gap: 8px;
+    }
+    .win-overlay.hidden { display: none; }
+
+    .win-badge {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.6);
+      color: var(--success); display: flex; align-items: center; justify-content: center; font-size: 22px;
+    }
+    .win-title { font-size: 18px; font-weight: 700; }
+    .win-sub { font-size: 13px; color: #CBD5E1; margin-bottom: 8px; }
+
+    .primary-btn {
+      padding: 10px 18px; border-radius: 10px; border: none; background: var(--accent);
+      color: #060A12; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+
+    .sidebar { display: flex; flex-direction: column; gap: 12px; }
+    .card { padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+    .tag { font-size: 11px; color: var(--muted); }
+    .lvl-name { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .lvl-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .section-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+    .target-list { display: flex; flex-direction: column; gap: 8px; }
+    .target-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+    .target-left { display: flex; align-items: center; gap: 8px; }
+    .diamond { width: 11px; height: 11px; border-radius: 2px; transform: rotate(45deg); border: 1px solid rgba(255,255,255,0.35); display: inline-block; }
+    .status-ok { color: var(--success); font-size: 12px; font-weight: 600; }
+    .status-wait { color: var(--muted); font-size: 12px; }
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: var(--muted); }
+    .legend-item { display: flex; align-items: center; gap: 4px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .action-btn {
+      padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .action-btn:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand-group">
+        <div class="logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <polygon points="12,3 21,19 3,19" stroke="#38BDF8" stroke-width="2.2" fill="rgba(56,189,248,0.18)"/>
+            <line x1="2" y1="13" x2="8.5" y2="13" stroke="#F8FAFC" stroke-width="2"/>
+            <line x1="15.5" y1="12" x2="22" y2="9" stroke="#FF3B6B" stroke-width="2"/>
+            <line x1="16" y1="14.5" x2="22" y2="17.5" stroke="#2979FF" stroke-width="2"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">LIGHT SPLIT</span>
+          <span class="brand-sub">Prizma Optik Bulmaca</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="mode-switch">
+          <button id="modeJourneyBtn" class="mode-btn active">Yolculuk</button>
+          <button id="modeSprintBtn" class="mode-btn">⚡ 60s Sprint</button>
+        </div>
+        <button id="soundBtn" class="icon-btn" title="Sesi Aç / Kapat">🔊</button>
+      </div>
+    </header>
+
+    <div id="journeySubbar" class="subbar">
+      <nav id="levelTabs" class="level-tabs" aria-label="Bölümler"></nav>
+      <span class="pill">Hamle: <strong id="moveCount">0</strong></span>
+    </div>
+
+    <div id="sprintBar" class="sprint-bar hidden">
+      <div>
+        <div class="sprint-label">SÜRE</div>
+        <div id="sprintTime" class="sprint-val">60s</div>
+      </div>
+      <div>
+        <div class="sprint-label">ÇÖZÜLEN</div>
+        <div id="sprintScore" class="sprint-val" style="color:#38BDF8">0</div>
+      </div>
+      <div>
+        <div class="sprint-label">REKOR</div>
+        <div id="sprintBest" class="sprint-val" style="color:#34D399">0</div>
+      </div>
+    </div>
+
+    <section class="main">
+      <div class="stage-wrap">
+        <canvas id="gameCanvas" width="420" height="420"></canvas>
+        <div id="winOverlay" class="win-overlay hidden">
+          <div id="winBadge" class="win-badge">✦</div>
+          <div id="winTitle" class="win-title">Devre Tamamlandı!</div>
+          <div id="winSub" class="win-sub"></div>
+          <button id="nextLevelBtn" class="primary-btn">Sonraki Bölüm →</button>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-header">
+            <span id="lvlBadge" class="badge">Bölüm 1</span>
+            <span id="lvlTag" class="tag">Ayna</span>
+          </div>
+          <h1 id="lvlName" class="lvl-name">İlk Yansıma</h1>
+          <p id="lvlHintText" class="lvl-desc"></p>
+        </div>
+
+        <div class="card">
+          <div class="section-label">Hedef Kristaller</div>
+          <div id="targetStatusList" class="target-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">Renk Karışımı (RGB)</div>
+          <div class="legend-grid">
+            <div class="legend-item"><span class="dot" style="background:#FF3B6B"></span>+<span class="dot" style="background:#3B82F6"></span>=<strong style="color:#E066FF">Mor</strong></div>
+            <div class="legend-item"><span class="dot" style="background:#FF3B6B"></span>+<span class="dot" style="background:#00E676"></span>=<strong style="color:#FFD600">Sarı</strong></div>
+            <div class="legend-item"><span class="dot" style="background:#00E676"></span>+<span class="dot" style="background:#3B82F6"></span>=<strong style="color:#00E5FF">Turkuaz</strong></div>
+            <div class="legend-item"><span class="dot" style="background:#FF3B6B"></span><span class="dot" style="background:#00E676"></span><span class="dot" style="background:#3B82F6"></span>=<strong style="color:#F8FAFC">Beyaz</strong></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="hintBtn" class="action-btn">✦ İpucu</button>
+          <button id="resetBtn" class="action-btn">↺ Sıfırla</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const GRID = 6, CANVAS_SIZE = 420, CELL = CANVAS_SIZE / GRID;
+    const DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1], OPP = [2, 3, 0, 1];
+    const C_RED = 1, C_GREEN = 2, C_BLUE = 4, C_YELLOW = 3, C_PURPLE = 5, C_CYAN = 6, C_WHITE = 7;
+
+    const COLOR_MAP = {
+      1: { hex: '#FF3B6B', glow: 'rgba(255, 59, 107, 0.72)', name: 'Kırmızı' },
+      2: { hex: '#00E676', glow: 'rgba(0, 230, 118, 0.72)', name: 'Yeşil' },
+      4: { hex: '#3B82F6', glow: 'rgba(59, 130, 246, 0.78)', name: 'Mavi' },
+      3: { hex: '#FFD600', glow: 'rgba(255, 214, 0, 0.75)', name: 'Sarı' },
+      5: { hex: '#D946EF', glow: 'rgba(217, 70, 239, 0.78)', name: 'Mor' },
+      6: { hex: '#00E5FF', glow: 'rgba(0, 229, 255, 0.75)', name: 'Turkuaz' },
+      7: { hex: '#F8FAFC', glow: 'rgba(226, 240, 255, 0.85)', name: 'Beyaz' }
+    };
+
+    const PORTAL_COLORS = {
+      A: { outer: '#A855F7', inner: '#38BDF8' },
+      B: { outer: '#F59E0B', inner: '#EC4899' }
+    };
+
+    function reflectDir(dir, rot) { return rot === 0 ? [1, 0, 3, 2][dir] : [3, 2, 1, 0][dir]; }
+
+    const LEVELS = [
+      {
+        id: 1, name: 'İlk Yansıma', tag: 'Ayna',
+        desc: 'Aynalara dokunarak 90° döndür ve beyaz ışını kristale ulaştır.',
+        tiles: [
+          { r: 5, c: 0, type: 'source', dir: 1, color: C_WHITE },
+          { r: 5, c: 2, type: 'mirror', rot: 1, sol: 0 },
+          { r: 2, c: 2, type: 'mirror', rot: 1, sol: 0 },
+          { r: 2, c: 5, type: 'mirror', rot: 1, sol: 0 },
+          { r: 0, c: 5, type: 'target', color: C_WHITE },
+          { r: 1, c: 2, type: 'wall' }, { r: 3, c: 4, type: 'wall' }
+        ]
+      },
+      {
+        id: 2, name: 'Işığı Böl', tag: 'Prizma',
+        desc: 'Yarı saydam prizma ışığı hem geçirir hem yansıtır. İki kristali aynı anda yak.',
+        tiles: [
+          { r: 3, c: 0, type: 'source', dir: 1, color: C_WHITE },
+          { r: 3, c: 2, type: 'splitter', rot: 1, sol: 0 },
+          { r: 1, c: 2, type: 'mirror', rot: 1, sol: 0 },
+          { r: 1, c: 5, type: 'target', color: C_WHITE },
+          { r: 3, c: 4, type: 'mirror', rot: 0, sol: 1 },
+          { r: 5, c: 4, type: 'target', color: C_WHITE },
+          { r: 0, c: 2, type: 'wall' }, { r: 3, c: 5, type: 'wall' }
+        ]
+      },
+      {
+        id: 3, name: 'Mor Işın', tag: 'RGB Karışım',
+        desc: 'Beyaz ışığı böl, Kırmızı ve Mavi filtrelerden geçirip Mor kristalde birleştir.',
+        tiles: [
+          { r: 3, c: 0, type: 'source', dir: 1, color: C_WHITE },
+          { r: 3, c: 1, type: 'splitter', rot: 1, sol: 0 },
+          { r: 1, c: 1, type: 'mirror', rot: 1, sol: 0 },
+          { r: 1, c: 2, type: 'filter', color: C_RED },
+          { r: 1, c: 4, type: 'mirror', rot: 0, sol: 1 },
+          { r: 3, c: 2, type: 'filter', color: C_BLUE },
+          { r: 3, c: 4, type: 'target', color: C_PURPLE },
+          { r: 5, c: 1, type: 'wall' }, { r: 1, c: 5, type: 'wall' }
+        ]
+      },
+      {
+        id: 4, name: 'Üçlü Spektrum', tag: 'İleri RGB',
+        desc: 'Tek kaynaktan Yeşil ışığı paylaştırarak Sarı ve Turkuaz kristalleri yak.',
+        tiles: [
+          { r: 0, c: 1, type: 'source', dir: 2, color: C_WHITE },
+          { r: 1, c: 1, type: 'splitter', rot: 0, sol: 1 },
+          { r: 2, c: 1, type: 'filter', color: C_GREEN },
+          { r: 3, c: 1, type: 'splitter', rot: 0, sol: 1 },
+          { r: 5, c: 1, type: 'mirror', rot: 1, sol: 1 },
+          { r: 1, c: 4, type: 'splitter', rot: 0, sol: 1 },
+          { r: 2, c: 4, type: 'filter', color: C_RED },
+          { r: 3, c: 4, type: 'target', color: C_YELLOW },
+          { r: 1, c: 5, type: 'mirror', rot: 0, sol: 1 },
+          { r: 3, c: 5, type: 'filter', color: C_BLUE },
+          { r: 5, c: 5, type: 'mirror', rot: 1, sol: 0 },
+          { r: 5, c: 4, type: 'target', color: C_CYAN }
+        ]
+      },
+      {
+        id: 5, name: 'Portal Kırılması', tag: 'Portal + RGB',
+        desc: 'Mor ışını portaldan duvarın ötesine geçirip Yeşil ile birleştirerek Beyaz elde et.',
+        tiles: [
+          { r: 0, c: 1, type: 'source', dir: 2, color: C_RED },
+          { r: 2, c: 0, type: 'source', dir: 1, color: C_BLUE },
+          { r: 2, c: 1, type: 'splitter', rot: 0, sol: 1 },
+          { r: 2, c: 2, type: 'portal', pair: 'A' },
+          { r: 4, c: 1, type: 'mirror', rot: 1, sol: 0 },
+          { r: 4, c: 0, type: 'target', color: C_PURPLE },
+          { r: 0, c: 3, type: 'wall' }, { r: 1, c: 3, type: 'wall' }, { r: 2, c: 3, type: 'wall' },
+          { r: 3, c: 3, type: 'wall' }, { r: 4, c: 3, type: 'wall' }, { r: 5, c: 3, type: 'wall' },
+          { r: 1, c: 4, type: 'portal', pair: 'A' },
+          { r: 1, c: 5, type: 'mirror', rot: 0, sol: 1 },
+          { r: 3, c: 5, type: 'target', color: C_WHITE },
+          { r: 5, c: 4, type: 'source', dir: 0, color: C_GREEN },
+          { r: 4, c: 4, type: 'mirror', rot: 1, sol: 0 },
+          { r: 4, c: 5, type: 'mirror', rot: 1, sol: 0 }
+        ]
+      },
+      {
+        id: 6, name: 'Kesişen Renkler', tag: 'Çift Karışım',
+        desc: 'Kırmızı ışını ikiye böl; bir kolu Yeşil ile Sarı, diğer kolu Mavi ile Mor yapsın.',
+        tiles: [
+          { r: 0, c: 2, type: 'source', dir: 2, color: C_RED },
+          { r: 2, c: 2, type: 'splitter', rot: 1, sol: 0 },
+          { r: 2, c: 0, type: 'mirror', rot: 1, sol: 0 },
+          { r: 4, c: 0, type: 'target', color: C_YELLOW },
+          { r: 4, c: 2, type: 'mirror', rot: 0, sol: 1 },
+          { r: 4, c: 4, type: 'target', color: C_PURPLE },
+          { r: 5, c: 1, type: 'source', dir: 0, color: C_GREEN },
+          { r: 4, c: 1, type: 'mirror', rot: 0, sol: 1 },
+          { r: 0, c: 5, type: 'source', dir: 3, color: C_BLUE },
+          { r: 0, c: 4, type: 'mirror', rot: 1, sol: 0 },
+          { r: 1, c: 0, type: 'wall' }, { r: 2, c: 5, type: 'wall' }, { r: 5, c: 4, type: 'wall' }
+        ]
+      },
+      {
+        id: 7, name: 'Çift Portal', tag: '2 Portal',
+        desc: 'İki ayrı portal çiftini kullanarak Kırmızı ve Yeşil ışınları duvarın altına indir.',
+        tiles: [
+          { r: 0, c: 0, type: 'source', dir: 1, color: C_WHITE },
+          { r: 0, c: 1, type: 'splitter', rot: 0, sol: 1 },
+          { r: 1, c: 1, type: 'filter', color: C_GREEN },
+          { r: 2, c: 1, type: 'portal', pair: 'B' },
+          { r: 0, c: 2, type: 'filter', color: C_RED },
+          { r: 0, c: 4, type: 'mirror', rot: 0, sol: 1 },
+          { r: 2, c: 4, type: 'portal', pair: 'A' },
+          { r: 3, c: 0, type: 'wall' }, { r: 3, c: 1, type: 'wall' }, { r: 3, c: 2, type: 'wall' },
+          { r: 3, c: 3, type: 'wall' }, { r: 3, c: 4, type: 'wall' }, { r: 3, c: 5, type: 'wall' },
+          { r: 4, c: 1, type: 'portal', pair: 'B' },
+          { r: 5, c: 1, type: 'mirror', rot: 0, sol: 1 },
+          { r: 5, c: 2, type: 'splitter', rot: 1, sol: 0 },
+          { r: 4, c: 2, type: 'target', color: C_CYAN },
+          { r: 4, c: 3, type: 'source', dir: 3, color: C_BLUE },
+          { r: 4, c: 4, type: 'portal', pair: 'A' },
+          { r: 5, c: 4, type: 'target', color: C_YELLOW }
+        ]
+      },
+      {
+        id: 8, name: 'Büyük Prizma', tag: 'Final',
+        desc: 'Merkezdeki monolitin etrafında 3 ana rengi bölüp Mor, Sarı ve Turkuaz halkasını kur.',
+        tiles: [
+          { r: 0, c: 1, type: 'source', dir: 2, color: C_RED },
+          { r: 1, c: 1, type: 'splitter', rot: 0, sol: 1 },
+          { r: 4, c: 1, type: 'target', color: C_PURPLE },
+          { r: 1, c: 4, type: 'target', color: C_YELLOW },
+          { r: 5, c: 5, type: 'source', dir: 3, color: C_GREEN },
+          { r: 5, c: 4, type: 'splitter', rot: 0, sol: 1 },
+          { r: 5, c: 2, type: 'target', color: C_CYAN },
+          { r: 2, c: 0, type: 'source', dir: 2, color: C_BLUE },
+          { r: 4, c: 0, type: 'splitter', rot: 0, sol: 1 },
+          { r: 5, c: 0, type: 'mirror', rot: 0, sol: 1 },
+          { r: 2, c: 2, type: 'wall' }, { r: 2, c: 3, type: 'wall' },
+          { r: 3, c: 2, type: 'wall' }, { r: 3, c: 3, type: 'wall' }
+        ]
+      }
+    ];
+
+    let audioCtx = null, soundEnabled = true;
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playClickSound(isSplitter) {
+      const ctx = ensureAudio(); if (!ctx) return;
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = isSplitter ? 'triangle' : 'sine';
+      const f = isSplitter ? 660 : 520;
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.055);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.09);
+    }
+    function playTargetChime(i) {
+      const ctx = ensureAudio(); if (!ctx) return;
+      const notes = [523.25, 659.25, 783.99, 987.77];
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(notes[i % notes.length], now);
+      gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.36);
+    }
+    function playWinFanfare() {
+      const ctx = ensureAudio(); if (!ctx) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const now = ctx.currentTime + i * 0.075, osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.56);
+      });
+    }
+
+    let mode = 'journey';
+    let currentLevelIdx = 0, completedLevels = new Set(), grid = [], moves = 0;
+    let levelWon = false, winTimer = null, hoveredCell = null, hintPulse = null;
+    let particles = [], prevLitTargets = new Set(), cellEdges = [], targetHits = {};
+    let sprintTime = 60, sprintScore = 0, sprintBest = 0, sprintInterval = null, sprintOver = false;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function setupCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = CANVAS_SIZE * dpr;
+      canvas.height = CANVAS_SIZE * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function stopSprintTimer() {
+      if (sprintInterval) { clearInterval(sprintInterval); sprintInterval = null; }
+    }
+
+    function loadLevel(idx, randomize = false) {
+      currentLevelIdx = idx;
+      moves = 0; levelWon = false; hintPulse = null; particles = []; prevLitTargets = new Set();
+      if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+      if (!sprintOver) document.getElementById('winOverlay').classList.add('hidden');
+
+      grid = Array.from({ length: GRID }, () => Array(GRID).fill(null));
+      const lvl = LEVELS[idx];
+      for (const t of lvl.tiles) {
+        const copy = { ...t };
+        if (randomize && (copy.type === 'mirror' || copy.type === 'splitter')) {
+          copy.rot = Math.random() < 0.5 ? 0 : 1;
+        }
+        if (copy.type === 'mirror' || copy.type === 'splitter') {
+          copy.visualAngle = copy.rot === 0 ? -Math.PI / 4 : Math.PI / 4;
+          copy.targetAngle = copy.visualAngle;
+        }
+        grid[t.r][t.c] = copy;
+      }
+
+      if (randomize) {
+        const res = traceRays(false);
+        if (res.allSolved) {
+          for (const t of lvl.tiles) {
+            if (t.type === 'mirror' || t.type === 'splitter') {
+              const cellObj = grid[t.r][t.c];
+              cellObj.rot = 1 - cellObj.rot;
+              cellObj.visualAngle = cellObj.rot === 0 ? -Math.PI / 4 : Math.PI / 4;
+              cellObj.targetAngle = cellObj.visualAngle;
+              break;
+            }
+          }
+        }
+      }
+
+      updateHeaderUI();
+      traceRays(false);
+    }
+
+    function startJourney(idx) {
+      mode = 'journey';
+      sprintOver = false;
+      stopSprintTimer();
+      document.getElementById('modeJourneyBtn').classList.add('active');
+      document.getElementById('modeSprintBtn').classList.remove('active');
+      document.getElementById('journeySubbar').classList.remove('hidden');
+      document.getElementById('sprintBar').classList.add('hidden');
+      loadLevel(idx, false);
+    }
+
+    function startSprint() {
+      mode = 'sprint';
+      sprintOver = false;
+      sprintTime = 60;
+      sprintScore = 0;
+      stopSprintTimer();
+      document.getElementById('modeJourneyBtn').classList.remove('active');
+      document.getElementById('modeSprintBtn').classList.add('active');
+      document.getElementById('journeySubbar').classList.add('hidden');
+      document.getElementById('sprintBar').classList.remove('hidden');
+      document.getElementById('winOverlay').classList.add('hidden');
+      updateSprintUI();
+      loadLevel(Math.floor(Math.random() * LEVELS.length), true);
+      sprintInterval = setInterval(() => {
+        sprintTime--;
+        updateSprintUI();
+        if (sprintTime <= 0) {
+          stopSprintTimer();
+          sprintOver = true;
+          showSprintOverOverlay();
+        }
+      }, 1000);
+    }
+
+    function updateSprintUI() {
+      const tEl = document.getElementById('sprintTime');
+      tEl.textContent = sprintTime + 's';
+      tEl.style.color = sprintTime <= 10 ? '#FF3B6B' : '#F8FAFC';
+      document.getElementById('sprintScore').textContent = sprintScore;
+      document.getElementById('sprintBest').textContent = sprintBest;
+    }
+
+    function findPairedPortal(r, c, pair) {
+      for (let rr = 0; rr < GRID; rr++) {
+        for (let cc = 0; cc < GRID; cc++) {
+          const t = grid[rr][cc];
+          if (t && t.type === 'portal' && t.pair === pair && (rr !== r || cc !== c)) return { r: rr, c: cc };
+        }
+      }
+      return null;
+    }
+
+    function traceRays(triggerFeedback = true) {
+      cellEdges = Array.from({ length: GRID }, () => Array.from({ length: GRID }, () => [0, 0, 0, 0]));
+      targetHits = {};
+      const queue = [], visited = new Set();
+
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const t = grid[r][c];
+          if (t && t.type === 'source') queue.push({ r, c, dir: t.dir, color: t.color });
+        }
+      }
+
+      let safety = 0;
+      while (queue.length > 0 && safety < 450) {
+        safety++;
+        const { r, c, dir, color } = queue.shift();
+        if (!color) continue;
+        const key = `${r},${c},${dir},${color}`;
+        if (visited.has(key)) continue;
+        visited.add(key);
+
+        cellEdges[r][c][dir] |= color;
+        const nr = r + DR[dir], nc = c + DC[dir];
+        if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+
+        const nextTile = grid[nr][nc];
+        if (nextTile && nextTile.type === 'wall') continue;
+        cellEdges[nr][nc][OPP[dir]] |= color;
+
+        if (!nextTile) queue.push({ r: nr, c: nc, dir, color });
+        else if (nextTile.type === 'target') {
+          const tk = `${nr},${nc}`;
+          targetHits[tk] = (targetHits[tk] || 0) | color;
+        } else if (nextTile.type === 'mirror') {
+          queue.push({ r: nr, c: nc, dir: reflectDir(dir, nextTile.rot), color });
+        } else if (nextTile.type === 'splitter') {
+          queue.push({ r: nr, c: nc, dir, color });
+          queue.push({ r: nr, c: nc, dir: reflectDir(dir, nextTile.rot), color });
+        } else if (nextTile.type === 'filter') {
+          const filtered = color & nextTile.color;
+          if (filtered) queue.push({ r: nr, c: nc, dir, color: filtered });
+        } else if (nextTile.type === 'portal') {
+          const exit = findPairedPortal(nr, nc, nextTile.pair);
+          if (exit) queue.push({ r: exit.r, c: exit.c, dir, color });
+        }
+      }
+
+      const targets = [];
+      let allSolved = true;
+      const nowLit = new Set();
+
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const t = grid[r][c];
+          if (t && t.type === 'target') {
+            const tk = `${r},${c}`, hit = targetHits[tk] || 0, solved = hit === t.color;
+            if (solved) nowLit.add(tk); else allSolved = false;
+            targets.push({ r, c, req: t.color, hit, solved });
+          }
+        }
+      }
+
+      if (triggerFeedback) {
+        let chimeCount = 0;
+        for (const tk of nowLit) {
+          if (!prevLitTargets.has(tk)) {
+            const [tr, tc] = tk.split(',').map(Number);
+            spawnParticles(tc * CELL + CELL / 2, tr * CELL + CELL / 2, COLOR_MAP[grid[tr][tc].color].hex, 16);
+            playTargetChime(chimeCount++);
+          }
+        }
+      }
+      prevLitTargets = nowLit;
+      updateTargetHUD(targets);
+
+      if (allSolved && targets.length > 0 && !levelWon && !sprintOver && triggerFeedback) {
+        levelWon = true;
+        playWinFanfare();
+        targets.forEach(t => spawnParticles(t.c * CELL + CELL / 2, t.r * CELL + CELL / 2, COLOR_MAP[t.req].hex, 26));
+        if (mode === 'journey') {
+          completedLevels.add(currentLevelIdx);
+          updateLevelTabs();
+          winTimer = setTimeout(showWinOverlay, 480);
+        } else {
+          sprintScore++;
+          sprintBest = Math.max(sprintBest, sprintScore);
+          sprintTime = Math.min(99, sprintTime + 6);
+          updateSprintUI();
+          winTimer = setTimeout(() => {
+            if (sprintOver) return;
+            let nextIdx = Math.floor(Math.random() * LEVELS.length);
+            if (nextIdx === currentLevelIdx) nextIdx = (nextIdx + 1) % LEVELS.length;
+            loadLevel(nextIdx, true);
+          }, 420);
+        }
+      }
+      return { allSolved };
+    }
+
+    function spawnParticles(x, y, colorHex, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 1.4 + Math.random() * 3.1;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.02 + Math.random() * 0.025, size: 1.8 + Math.random() * 2.6, color: colorHex });
+      }
+    }
+
+    function updateLevelTabs() {
+      const container = document.getElementById('levelTabs');
+      container.innerHTML = '';
+      LEVELS.forEach((lvl, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'lvl-btn' + (i === currentLevelIdx ? ' active' : '') + (completedLevels.has(i) ? ' done' : '');
+        btn.textContent = lvl.id;
+        btn.title = `${lvl.id}. ${lvl.name}`;
+        btn.onclick = () => startJourney(i);
+        container.appendChild(btn);
+      });
+    }
+
+    function updateHeaderUI() {
+      const lvl = LEVELS[currentLevelIdx];
+      document.getElementById('lvlBadge').textContent = mode === 'journey' ? `Bölüm ${lvl.id} / ${LEVELS.length}` : 'HIZLI AKIŞ (+6s)';
+      document.getElementById('lvlTag').textContent = lvl.tag;
+      document.getElementById('lvlName').textContent = lvl.name;
+      document.getElementById('lvlHintText').textContent = lvl.desc;
+      document.getElementById('moveCount').textContent = moves;
+      updateLevelTabs();
+    }
+
+    function updateTargetHUD(targets) {
+      const list = document.getElementById('targetStatusList');
+      list.innerHTML = '';
+      targets.forEach((t) => {
+        const reqInfo = COLOR_MAP[t.req], hitInfo = t.hit ? COLOR_MAP[t.hit] : null;
+        const row = document.createElement('div');
+        row.className = 'target-row';
+        row.innerHTML = `
+          <div class="target-left">
+            <span class="diamond" style="background:${reqInfo.hex}; box-shadow: 0 0 8px ${reqInfo.glow}"></span>
+            <span>${reqInfo.name}</span>
+          </div>
+          <span class="${t.solved ? 'status-ok' : 'status-wait'}">
+            ${t.solved ? '✓ Yandı' : (hitInfo ? `Gelen: ${hitInfo.name}` : 'Bekliyor')}
+          </span>`;
+        list.appendChild(row);
+      });
+    }
+
+    function showWinOverlay() {
+      const isLast = currentLevelIdx === LEVELS.length - 1;
+      document.getElementById('winBadge').textContent = '✦';
+      document.getElementById('winTitle').textContent = isLast ? 'Tüm Bölümler Tamamlandı!' : `Bölüm ${LEVELS[currentLevelIdx].id} Tamamlandı`;
+      document.getElementById('winSub').textContent = `${moves} hamlede optik devre kuruldu.`;
+      document.getElementById('nextLevelBtn').textContent = isLast ? 'Baştan Oyna ↺' : 'Sonraki Bölüm →';
+      document.getElementById('winOverlay').classList.remove('hidden');
+    }
+
+    function showSprintOverOverlay() {
+      document.getElementById('winBadge').textContent = '⚡';
+      document.getElementById('winTitle').textContent = 'Süre Doldu!';
+      document.getElementById('winSub').textContent = `${sprintScore} devre çözüldü · Rekor: ${sprintBest}`;
+      document.getElementById('nextLevelBtn').textContent = 'Tekrar Yarış ↺';
+      document.getElementById('winOverlay').classList.remove('hidden');
+    }
+
+    function getCellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (CANVAS_SIZE / rect.width);
+      const y = (e.clientY - rect.top) * (CANVAS_SIZE / rect.height);
+      const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+      return (r >= 0 && r < GRID && c >= 0 && c < GRID) ? { r, c } : null;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (levelWon || sprintOver) return;
+      const pos = getCellFromEvent(e);
+      if (!pos) return;
+      const t = grid[pos.r][pos.c];
+      if (t && (t.type === 'mirror' || t.type === 'splitter')) {
+        t.rot = 1 - t.rot;
+        t.targetAngle = t.rot === 0 ? -Math.PI / 4 : Math.PI / 4;
+        moves++;
+        document.getElementById('moveCount').textContent = moves;
+        hintPulse = null;
+        playClickSound(t.type === 'splitter');
+        spawnParticles(pos.c * CELL + CELL / 2, pos.r * CELL + CELL / 2, '#94A3B8', 6);
+        traceRays(true);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pos = getCellFromEvent(e);
+      if (pos) {
+        const t = grid[pos.r][pos.c];
+        if (t && (t.type === 'mirror' || t.type === 'splitter')) {
+          hoveredCell = pos; canvas.style.cursor = 'pointer'; return;
+        }
+      }
+      hoveredCell = null; canvas.style.cursor = 'default';
+    });
+    canvas.addEventListener('pointerleave', () => { hoveredCell = null; });
+
+    document.getElementById('modeJourneyBtn').onclick = () => startJourney(currentLevelIdx);
+    document.getElementById('modeSprintBtn').onclick = startSprint;
+    document.getElementById('resetBtn').onclick = () => mode === 'journey' ? loadLevel(currentLevelIdx, false) : startSprint();
+    document.getElementById('nextLevelBtn').onclick = () => mode === 'journey' ? startJourney((currentLevelIdx + 1) % LEVELS.length) : startSprint();
+    document.getElementById('soundBtn').onclick = () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+    };
+    document.getElementById('hintBtn').onclick = () => {
+      if (levelWon || sprintOver) return;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const t = grid[r][c];
+          if (t && (t.type === 'mirror' || t.type === 'splitter') && t.rot !== t.sol) {
+            t.rot = t.sol;
+            t.targetAngle = t.rot === 0 ? -Math.PI / 4 : Math.PI / 4;
+            moves++;
+            document.getElementById('moveCount').textContent = moves;
+            hintPulse = { r, c, start: performance.now() };
+            playClickSound(t.type === 'splitter');
+            traceRays(true);
+            return;
+          }
+        }
+      }
+    };
+
+    function render(time) {
+      const bgGrad = ctx.createRadialGradient(CANVAS_SIZE/2, CANVAS_SIZE/2, 24, CANVAS_SIZE/2, CANVAS_SIZE/2, CANVAS_SIZE * 0.75);
+      bgGrad.addColorStop(0, '#0E1526'); bgGrad.addColorStop(1, '#060A12');
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)'; ctx.lineWidth = 1;
+      for (let i = 1; i < GRID; i++) {
+        const p = i * CELL;
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, CANVAS_SIZE); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(CANVAS_SIZE, p); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      if (hoveredCell && !levelWon && !sprintOver) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)'; ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(hoveredCell.c * CELL + 5, hoveredCell.r * CELL + 5, CELL - 10, CELL - 10, 10);
+        ctx.fill(); ctx.stroke();
+      }
+
+      if (hintPulse) {
+        const elapsed = (time - hintPulse.start) / 1000;
+        if (elapsed < 1.5) {
+          ctx.strokeStyle = `rgba(250, 204, 21, ${Math.max(0, 1 - elapsed / 1.5)})`; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(hintPulse.c * CELL + CELL / 2, hintPulse.r * CELL + CELL / 2, 22 + elapsed * 12, 0, Math.PI * 2); ctx.stroke();
+        } else hintPulse = null;
+      }
+
+      const pulse = 0.92 + 0.08 * Math.sin(time * 0.006);
+      ctx.lineCap = 'round';
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
+          for (let d = 0; d < 4; d++) {
+            const colMask = cellEdges[r][c][d];
+            if (!colMask) continue;
+            const info = COLOR_MAP[colMask], ex = cx + DC[d] * (CELL / 2), ey = cy + DR[d] * (CELL / 2);
+            ctx.save();
+            ctx.shadowColor = info.hex; ctx.shadowBlur = 18 * pulse; ctx.strokeStyle = info.glow; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.shadowBlur = 7; ctx.strokeStyle = colMask === C_WHITE ? '#FFFFFF' : info.hex; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.78)'; ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const t = grid[r][c]; if (!t) continue;
+          const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
+
+          if (t.type === 'wall') {
+            ctx.fillStyle = '#141D30'; ctx.strokeStyle = '#24324E'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(c * CELL + 7, r * CELL + 7, CELL - 14, CELL - 14, 10); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+            ctx.beginPath(); ctx.moveTo(c * CELL + 16, r * CELL + CELL - 16); ctx.lineTo(c * CELL + CELL - 16, r * CELL + 16); ctx.stroke();
+          } else if (t.type === 'source') {
+            const info = COLOR_MAP[t.color];
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate([-Math.PI/2, 0, Math.PI/2, Math.PI][t.dir]);
+            ctx.fillStyle = '#162036'; ctx.strokeStyle = info.hex; ctx.lineWidth = 2.2; ctx.shadowColor = info.hex; ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = info.hex;
+            ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(6, -7); ctx.lineTo(6, 7); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          } else if (t.type === 'mirror') {
+            t.visualAngle += (t.targetAngle - t.visualAngle) * 0.28;
+            ctx.save(); ctx.translate(cx, cy);
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.55)'; ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill();
+            ctx.rotate(t.visualAngle);
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.stroke();
+            ctx.shadowColor = '#E2E8F0'; ctx.shadowBlur = 7; ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-19, 0); ctx.lineTo(19, 0); ctx.stroke();
+            ctx.restore();
+          } else if (t.type === 'splitter') {
+            t.visualAngle += (t.targetAngle - t.visualAngle) * 0.28;
+            ctx.save(); ctx.translate(cx, cy);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+            ctx.rotate(t.visualAngle);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.24)'; ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2.2; ctx.shadowColor = '#38BDF8'; ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.moveTo(-21, 0); ctx.lineTo(0, -7); ctx.lineTo(21, 0); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          } else if (t.type === 'filter') {
+            const info = COLOR_MAP[t.color];
+            ctx.save(); ctx.translate(cx, cy);
+            ctx.fillStyle = info.glow.replace(/[\d.]+\)$/, '0.22)'); ctx.strokeStyle = info.hex; ctx.lineWidth = 2.5; ctx.shadowColor = info.hex; ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(-5, -5, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (t.type === 'portal') {
+            const pc = PORTAL_COLORS[t.pair] || PORTAL_COLORS.A;
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(time * 0.0025);
+            ctx.strokeStyle = pc.outer; ctx.shadowColor = pc.outer; ctx.shadowBlur = 16; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 1.45); ctx.stroke();
+            ctx.strokeStyle = pc.inner; ctx.beginPath(); ctx.arc(0, 0, 12, Math.PI, Math.PI * 2.45); ctx.stroke();
+            ctx.restore();
+          } else if (t.type === 'target') {
+            const info = COLOR_MAP[t.color], hit = targetHits[`${r},${c}`] || 0, solved = hit === t.color;
+            ctx.save(); ctx.translate(cx, cy);
+            const s = solved ? 17.5 + Math.sin(time * 0.008) * 1.4 : 16;
+            ctx.shadowColor = info.hex; ctx.shadowBlur = solved ? 24 : 7;
+            ctx.fillStyle = solved ? info.hex : (hit ? COLOR_MAP[hit].glow.replace(/[\d.]+\)$/, '0.28)') : 'rgba(15, 23, 42, 0.85)');
+            ctx.strokeStyle = info.hex; ctx.lineWidth = solved ? 2.8 : 2.2;
+            ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s, 0); ctx.lineTo(0, s); ctx.lineTo(-s, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.shadowBlur = 0; ctx.fillStyle = solved ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.12)';
+            ctx.beginPath(); ctx.moveTo(0, -s * 0.45); ctx.lineTo(s * 0.45, 0); ctx.lineTo(0, s * 0.45); ctx.lineTo(-s * 0.45, 0); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life -= p.decay;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    setupCanvas();
+    startJourney(0);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
